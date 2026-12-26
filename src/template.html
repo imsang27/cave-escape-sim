@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>동굴에서 길 찾기</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <h1>동굴에서 길 찾기</h1>
+  <div class="seg" id="presets" role="group" aria-label="상황 고르기"></div>
+</header>
+<main>
+  <section class="panel left" aria-label="설정">
+    <details open id="genBox"><summary>동굴 만들기</summary>
+      <div class="field"><div class="seg full" data-gen="type"><button data-v="cave">동굴</button><button data-v="ant">개미굴</button></div></div>
+      <div class="field"><label for="seed">시드 <small>같으면 같은 동굴</small></label><div class="row"><input id="seed" type="text" maxlength="40" autocomplete="off" spellcheck="false"><button id="reroll">새 동굴</button></div></div>
+      <div class="field"><span class="lab">크기</span><div class="seg full" data-gen="size"><button data-v="s">작게</button><button data-v="m">보통</button><button data-v="l">크게</button><button data-v="xl">아주 크게</button></div></div>
+      <div id="genSliders"></div>
+      <label class="check"><input type="checkbox" id="toEdge"><span>굴이 지도 끝까지 이어짐</span></label>
+    </details>
+    <div id="realBox" class="block" hidden><h2>실제 동굴</h2>
+      <div class="field"><span class="lab">시작할 곳</span><div class="seg full" id="places"><button data-v="0">스포너 방</button><button data-v="1">큰 동굴 끝</button></div></div>
+      <p class="hint">마인크래프트 월드에서 잘라 낸 176×112×352칸입니다. 좌표는 게임 안 좌표 그대로입니다. 구덩이 바닥에서도 하늘은 보이므로, 높이 58 이상으로 올라와야 지상으로 칩니다.</p>
+    </div>
+    <details open><summary>이동 규칙</summary>
+      <div class="field"><div class="seg full" id="mode"><button data-v="space">공간만 이어지면</button><button data-v="walk">걸어서 갈 수 있어야</button></div></div>
+      <div id="walkRules">
+        <label class="check"><input type="checkbox" data-rule="tall"><span>키가 두 칸</span></label>
+        <label class="check"><input type="checkbox" data-rule="step"><span>한 칸은 뛰어오름</span></label>
+        <div class="field"><label for="maxFall">뛰어내리는 높이 <output id="maxFallOut"></output></label><input id="maxFall" type="range" min="1" max="30"></div>
+      </div>
+      <label class="check"><input type="checkbox" data-rule="swim"><span>물은 헤엄쳐 지남</span></label>
+      <label class="check"><input type="checkbox" data-rule="avoidLava"><span>용암은 피함</span></label>
+      <div class="field"><span class="lab">구할 길</span><div class="seg full" id="dir"><button data-v="out">안에서 밖으로</button><button data-v="in">밖에서 안으로</button></div></div>
+      <div class="field"><label for="crop">탐색 범위 <output id="cropOut"></output></label><input id="crop" type="range" min="10" max="100" step="5"></div>
+    </details>
+    <details open><summary>보기</summary>
+      <div class="field"><label for="near">앞을 가리는 벽 <output id="nearOut"></output></label><input id="near" type="range" min="0" max="100"></div>
+      <div class="field"><label for="land">땅 겉면 <output id="landOut"></output></label><input id="land" type="range" min="0" max="100"></div>
+      <label class="check"><input type="checkbox" id="spin"><span>천천히 돌리기</span></label>
+    </details>
+  </section>
+
+  <section class="stage" aria-label="3차원 보기">
+    <canvas id="gl" tabindex="0" aria-label="동굴 3차원 보기. 끌어서 돌리고 휠로 확대합니다."></canvas>
+    <div class="marks" aria-hidden="true"><span id="mStart" class="mark">시작</span><span id="mExit" class="mark exit">출구</span></div>
+    <div class="say" id="say" role="status"></div>
+    <svg class="compass" id="compass" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="21"/><g id="needle"><path d="M0-19 5 0H-5Z"/><path class="s" d="M0 19 5 0H-5Z"/><text y="-22" font-weight="700">북</text></g></svg>
+    <button class="reset" id="resetCam">시점 처음으로</button>
+    <ul class="legend"><li class="k-front">번지는 앞면</li><li class="k-seen">이미 본 곳</li><li class="k-path">되짚은 길</li><li class="k-dug">부술 칸</li></ul>
+    <div class="busy" id="busy" hidden>동굴을 만드는 중</div>
+    <div class="transport">
+      <div class="btns"><button id="first" title="처음으로" aria-label="처음으로"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button><button id="prev" title="한 단계 뒤로 (←)" aria-label="한 단계 뒤로"><svg viewBox="0 0 16 16"><path d="M11 3v10L4 8z"/></svg></button><button id="play" class="play" title="재생/멈춤 (스페이스)" aria-label="재생"><svg viewBox="0 0 16 16"><path id="playIcon" d="M4 2.5v11L13 8z"/></svg></button><button id="next" title="한 단계 앞으로 (→)" aria-label="한 단계 앞으로"><svg viewBox="0 0 16 16"><path d="M5 3v10l7-5z"/></svg></button><button id="last" title="끝으로" aria-label="끝으로"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button></div>
+      <div class="scrub"><input id="time" type="range" min="0" value="0" step="any" aria-label="재생 위치"><i id="tick"></i></div>
+      <label class="speed">속도 <input id="speed" type="range" min="-3" max="3" step="0.5" value="0"><output id="speedOut"></output></label>
+      <div class="nums" id="nums"></div>
+    </div>
+  </section>
+
+  <section class="panel right" aria-label="결과">
+    <div class="verdict" id="verdict"></div>
+    <div class="block"><h2>방법 비교</h2><div class="tablewrap"><table id="cmp"></table></div><p class="hint" id="cmpNote"></p></div>
+    <div class="block"><h2>높이별 단면</h2>
+      <div class="slicebox"><canvas id="slice" aria-label="고른 높이의 단면. 빈칸을 누르면 시작 칸이 됩니다."></canvas></div>
+      <div class="field"><label for="level">높이 <output id="levelOut"></output></label><input id="level" type="range" min="0"></div>
+      <div class="checks"><label class="check"><input type="checkbox" id="follow"><span>탐색을 따라가기</span></label><label class="check"><input type="checkbox" id="cut"><span>3차원도 여기서 자르기</span></label></div>
+      <p class="hint">빈칸을 누르면 그곳에서 시작합니다.</p>
+    </div>
+    <div class="block"><h2>따라가는 순서</h2><ol id="route"></ol></div>
+  </section>
+</main>
+<script>/*ENGINE*/</script>
+<script>/*VIEW*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
