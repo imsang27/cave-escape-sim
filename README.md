@@ -1,7 +1,9 @@
 # 동굴에서 길 찾기 (cave-escape-sim)
 
 동굴 안쪽 한 지점에서 출발해 바깥으로 나가는 길을 찾는 과정을, 3차원으로 한 단계씩 보여 주는 시뮬레이션입니다.
-`index.html` 파일 하나로 되어 있어 내려받아 브라우저로 열면 바로 돌아갑니다. 설치도 인터넷도 필요 없습니다.
+**[바로 해 보기 → imsang27.github.io/cave-escape-sim](https://imsang27.github.io/cave-escape-sim/)**
+
+`index.html` 파일 하나로 되어 있어, 내려받아 브라우저로 열어도 똑같이 돌아갑니다. 설치도 인터넷도 필요 없습니다.
 
 ![실제 마인크래프트 동굴에서 찾은 길](docs/real-cave.jpg)
 
